@@ -58,14 +58,21 @@ export function parseJWTWithoutSignatureVerification(jwt: string): ParsedJWTInfo
     // checking header
     if (!HEADERS.has(splittedInput[0])) {
         const parsedHeader = JSON.parse(decodeBase64(splittedInput[0]));
+        if (typeof parsedHeader !== "object" || parsedHeader === null || Array.isArray(parsedHeader)) {
+            throw new Error("JWT header mismatch");
+        }
+
+        if (typeof parsedHeader.alg === "string" && parsedHeader.alg.toLowerCase() === "none") {
+            throw new Error("JWT header mismatch");
+        }
 
         if (parsedHeader.version !== undefined) {
             // We have to ensure version is a string, otherwise Number.parseInt can have unexpected results
-            if (typeof parsedHeader.version !== "string") {
+            if (typeof parsedHeader.version !== "string" || !/^\d+$/.test(parsedHeader.version)) {
                 throw new Error("JWT header mismatch");
             }
 
-            version = Number.parseInt(parsedHeader.version);
+            version = Number.parseInt(parsedHeader.version, 10);
             logDebugMessage("parseJWTWithoutSignatureVerification: version from header: " + version);
         } else {
             logDebugMessage(
@@ -76,7 +83,13 @@ export function parseJWTWithoutSignatureVerification(jwt: string): ParsedJWTInfo
         kid = parsedHeader.kid;
 
         // Number.isInteger returns false for Number.NaN (if it fails to parse the version)
-        if (parsedHeader.typ !== "JWT" || !Number.isInteger(version) || version < 3 || kid === undefined) {
+        if (
+            parsedHeader.typ !== "JWT" ||
+            !Number.isInteger(version) ||
+            version < 3 ||
+            typeof kid !== "string" ||
+            kid.length === 0
+        ) {
             throw new Error("JWT header mismatch");
         }
     }

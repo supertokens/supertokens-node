@@ -129,6 +129,11 @@ export async function getInfoFromAccessToken(
 }
 
 export function validateAccessTokenStructure(payload: any, version: number) {
+    if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+        logDebugMessage("validateAccessTokenStructure: payload is not a valid JSON object");
+        throw Error("Access token does not contain all the information. Maybe the structure has changed?");
+    }
+
     if (payload.stt !== 0 && payload.stt !== undefined) {
         throw Error("Wrong token type");
     }
@@ -136,8 +141,8 @@ export function validateAccessTokenStructure(payload: any, version: number) {
     if (version >= 3) {
         if (
             typeof payload.sub !== "string" ||
-            typeof payload.exp !== "number" ||
-            typeof payload.iat !== "number" ||
+            !Number.isFinite(payload.exp) ||
+            !Number.isFinite(payload.iat) ||
             typeof payload.sessionHandle !== "string" ||
             typeof payload.refreshTokenHash1 !== "string"
         ) {
@@ -165,8 +170,8 @@ export function validateAccessTokenStructure(payload: any, version: number) {
         typeof payload.userId !== "string" ||
         typeof payload.refreshTokenHash1 !== "string" ||
         payload.userData === undefined ||
-        typeof payload.expiryTime !== "number" ||
-        typeof payload.timeCreated !== "number"
+        !Number.isFinite(payload.expiryTime) ||
+        !Number.isFinite(payload.timeCreated)
     ) {
         logDebugMessage("validateAccessTokenStructure: Access token is using version < 3");
         // The error message below will be logged by the error handler that translates this into a TRY_REFRESH_TOKEN_ERROR
