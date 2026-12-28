@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+-   Decode base64 encoded request bodies in the AWS Lambda framework (`isBase64Encoded: true`). Sign in with Apple callbacks and other form or JSON requests that API Gateway delivered this way failed with a 400 or a JSON parse error.
+
 ## [24.1.0] - 2026-10-29
 
 ### Added
