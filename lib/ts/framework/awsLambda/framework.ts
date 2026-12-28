@@ -22,7 +22,12 @@ import type {
     Callback,
 } from "aws-lambda";
 import { HTTPMethod } from "../../types";
-import { getFromObjectCaseInsensitive, makeDefaultUserContextFromAPI, normaliseHttpMethod } from "../../utils";
+import {
+    decodeBase64,
+    getFromObjectCaseInsensitive,
+    makeDefaultUserContextFromAPI,
+    normaliseHttpMethod,
+} from "../../utils";
 import { BaseRequest } from "../request";
 import { BaseResponse } from "../response";
 import { normalizeHeaderValue, getCookieValueFromHeaders, serializeCookieValue } from "../utils";
@@ -41,12 +46,19 @@ export class AWSRequest extends BaseRequest {
         this.event = event;
     }
 
+    // API Gateway can deliver any body base64 encoded, depending on its content type and the API's configuration.
+    private getBodyAsString(body: string): string {
+        return this.event.isBase64Encoded ? decodeBase64(body) : body;
+    }
+
     protected getFormDataFromRequestBody = async (): Promise<any> => {
         if (this.event.body === null || this.event.body === undefined) {
             return {};
         } else {
             try {
-                const parsedUrlEncodedFormData = Object.fromEntries(new URLSearchParams(this.event.body).entries());
+                const parsedUrlEncodedFormData = Object.fromEntries(
+                    new URLSearchParams(this.getBodyAsString(this.event.body)).entries()
+                );
                 return parsedUrlEncodedFormData === undefined ? {} : parsedUrlEncodedFormData;
             } catch (err) {
                 throw new STError({
@@ -61,7 +73,7 @@ export class AWSRequest extends BaseRequest {
         if (this.event.body === null || this.event.body === undefined) {
             return {};
         } else {
-            const parsedJSONBody = JSON.parse(this.event.body);
+            const parsedJSONBody = JSON.parse(this.getBodyAsString(this.event.body));
             return parsedJSONBody === undefined ? {} : parsedJSONBody;
         }
     };
